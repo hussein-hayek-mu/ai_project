@@ -1,0 +1,10 @@
+# Interface
+streamlit>=1.46
+pandas
+# RAG pipeline (rag/full_rag.py)
+sentence-transformers
+chromadb
+openai
+python-dotenv
+python-docx
+PyPDF2
