@@ -19,9 +19,8 @@ from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_openai import ChatOpenAI
 import os
-import re
 import sys
-import unicodedata
+import json
 
 # The RAG pipeline is in ../rag/full_rag.py
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rag"))
@@ -70,6 +69,7 @@ llm = get_deepseek()
 # Step 2: -------------------- State Definition ---------------------
 class AgentState(TypedDict):
     query: str
+    history: str | None          # the previous exchange, so "ok, take that one" makes sense
     classification: str | None
     chunks: list | None          # chunks found by the RAG
     dishes: list | None          # [{"name": ..., "qty": ..., "price": ...}]
@@ -83,19 +83,15 @@ class AgentState(TypedDict):
     final_answer: str | None
 
 
-def simplify(text):
-    """'Crêpe Nutella' -> 'crepe nutella' (lower case, no accents)"""
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return text.lower()
-
-
 # Step 3: --------------------- Create Graph Nodes --------------------
 # Node 1: @@@@@ Classify the customer message @@@@@
 def classify_question(state: AgentState):
     prompt = f"""
     Classify this restaurant customer message strictly as either:
-    - 'order': the customer names dishes they want, or asks how much an order will cost
+    - 'order': the customer wants dishes, accepts or changes a suggested order,
+      or asks how much an order will cost
     - 'question': any other question (menu, ingredients, prices, delivery, opening hours...)
+    Previous exchange: {state.get('history') or 'none'}
     Message: {state['query']}
     Answer with ONLY the label.
     """
@@ -118,10 +114,13 @@ def menu_answer(state: AgentState):
     in a few short sentences, using ONLY the information below (it is written in French).
     Give prices in F CFA. If the answer is not in the information, say so and suggest
     calling the restaurant on +225 07 77 77 70 15.
+    If the customer wants to order but did not say exactly which dish (e.g. "a burger"),
+    list the matching dishes with their price and ask which one they want.
 
     Information:
     {context}
 
+    Previous exchange: {state.get('history') or 'none'}
     Customer: {state['query']}
     """
     text = llm.invoke(prompt).content
@@ -129,29 +128,40 @@ def menu_answer(state: AgentState):
     return {"message": text + "\n\n*Sources: " + ", ".join(sources) + "*"}
 
 
-# Node 4: %%%% Order - Lookup dishes, zone and budget %%%%
+# Node 4: %%%% Order - Lookup Agent: the LLM reads the order, Python checks it %%%%
 def order_lookup(state: AgentState):
-    query = simplify(state["query"])
+    prompt = f"""
+    You take orders for the RESTO24 restaurant. Write the customer's order as JSON.
+    - Use ONLY dish names from the menu list, written exactly as in the list.
+      Match English, plural or misspelled words to the closest dish
+      (e.g. "two pizzas royale" -> 2 x "Pizza Royale", "chicken shawarma" -> "Shawarma Poulet").
+    - If the customer accepts or changes the order from the previous exchange, use those dishes.
+    - If it is not clear which dish they mean (e.g. "a burger"), do NOT guess: leave it out.
+    - zone: one name from the zone list, or null.
+    Answer with ONLY the JSON, like: {{"dishes": [{{"name": "Pizza Royale", "qty": 2}}], "zone": "Vallon"}}
 
+    Menu: {"; ".join(MENU_PRICES)}
+    Zones: {"; ".join(DELIVERY_FEES)}
+    Previous exchange: {state.get('history') or 'none'}
+    New message: {state['query']}
+    """
+    try:
+        text = llm.invoke(prompt).content
+        order = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    except Exception:
+        order = {}  # the LLM did not answer or did not write JSON -> no dish found
+
+    # Python checks every name: the LLM can't invent a dish or a price
     dishes = []
-    # longest names first, so "Caramel Macchiato" is found before "Macchiato"
-    for name in sorted(MENU_PRICES, key=len, reverse=True):
-        dish = simplify(name)
-        if len(dish) <= 3:
-            continue  # "The" (tea) would match the English word "the"
-        match = re.search(rf"(?:(\d+)\s*x?\s*)?\b{re.escape(dish)}\b", query)
-        if match:
-            qty = int(match.group(1)) if match.group(1) else 1
+    for item in order.get("dishes") or []:
+        name = item.get("name")
+        if name in MENU_PRICES:
+            qty = max(1, min(int(item.get("qty") or 1), 50))
             dishes.append({"name": name, "qty": qty, "price": MENU_PRICES[name]})
-            query = query.replace(match.group(0), " ")  # so a shorter name can't match it again
+    zone = order.get("zone") if order.get("zone") in DELIVERY_FEES else None
 
-    zone = None
-    for name in sorted(DELIVERY_FEES, key=len, reverse=True):
-        if simplify(name) in simplify(state["query"]):
-            zone = name
-            break
-
-    return {"dishes": dishes, "zone": zone, "budget": full_rag.find_budget(state["query"])}
+    budget = full_rag.find_budget(state["query"]) or full_rag.find_budget(state.get("history") or "")
+    return {"dishes": dishes, "zone": zone, "budget": budget}
 
 
 # Node 5: %%%% Order - Compute the total (Python, so the math is always right) %%%%
@@ -224,13 +234,14 @@ def confirm_order(state: AgentState):
 
 # Node 8: &&&& Final Formatting Node &&&&
 def format_response(state: AgentState):
+    message = full_rag.add_dollars(state["message"])  # 4,500 F CFA -> 4,500 F CFA (≈ $7.50)
     formatted = f"""**QUERY:** {state['query']}
 
 **RESULT:**
 
-{state['message']}
+{message}
 """
-    return {"final_answer": formatted}
+    return {"message": message, "final_answer": formatted}
 
 
 # Step 4: --------- Build the Graph ---------------------

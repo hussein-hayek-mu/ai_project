@@ -51,6 +51,9 @@ DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY")
 DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
+# About 600 F CFA for 1 US dollar (the rate moves a little: change USD_RATE in .env)
+USD_RATE = float(os.getenv("USD_RATE", 600))
+
 SUPPORTED_FILES = [".md", ".txt", ".pdf"]
 
 
@@ -102,19 +105,20 @@ def list_document_files(folder=DOCUMENTS_FOLDER):
     return paths
 
 
+def load_file(path, folder=DOCUMENTS_FOLDER):
+    """One document: {"id", "source", "text", "metadata"}. None if the file is empty."""
+    source = os.path.relpath(path, folder).replace("\\", "/")  # e.g. items/burger-snacks/cheese-burger.md
+    metadata, text = parse_front_matter(read_file(path))
+    if not text.strip():
+        return None
+    return {"id": os.path.splitext(source)[0], "source": source,
+            "text": text.strip(), "metadata": metadata}
+
+
 def load_documents(folder=DOCUMENTS_FOLDER):
-    """Returns a list of documents: {"id", "source", "text", "metadata"}."""
-    documents = []
-    for path in list_document_files(folder):
-        source = os.path.relpath(path, folder).replace("\\", "/")  # e.g. items/burger-snacks/cheese-burger.md
-        metadata, text = parse_front_matter(read_file(path))
-        if text.strip():
-            documents.append({
-                "id": os.path.splitext(source)[0],
-                "source": source,
-                "text": text.strip(),
-                "metadata": metadata,
-            })
+    """Returns the list of all the documents in the folder."""
+    documents = [load_file(path, folder) for path in list_document_files(folder)]
+    documents = [doc for doc in documents if doc]
     print(f"Step 1: loaded {len(documents)} documents")
     return documents
 
@@ -232,6 +236,27 @@ def build_index(collection):
     print(f"Step 4: stored {collection.count()} chunks in ChromaDB")
 
 
+def add_file(collection, path):
+    """Add one new file to the vector database (no need to rebuild everything)."""
+    document = load_file(path)
+    if document is None:
+        return 0
+    remove_file(collection, document["source"])  # same name uploaded again -> replace it
+    chunks = chunk_documents([document])
+    collection.add(
+        ids=[c["id"] for c in chunks],
+        documents=[c["text"] for c in chunks],
+        metadatas=[c["metadata"] for c in chunks],
+        embeddings=embed_texts([c["text"] for c in chunks]),
+    )
+    return len(chunks)
+
+
+def remove_file(collection, source):
+    """Remove all the chunks of one file from the vector database."""
+    collection.delete(where={"source": source})
+
+
 # ==========================================================
 # STEP 5: Semantic search
 # ==========================================================
@@ -309,6 +334,16 @@ def ask_llm(messages, temperature=TEMPERATURE):
 # ==========================================================
 # STEP 7: Grounded answer (answer + sources)
 # ==========================================================
+def add_dollars(text):
+    """Add the dollar price after every F CFA price: '4,500 F CFA' -> '4,500 F CFA (≈ $7.50)'.
+    Done in Python, so the conversion is always right (the LLM is bad at maths)."""
+    def convert(match):
+        amount = int(re.sub(r"\D", "", match.group(1)))
+        return f"{match.group(0)} (≈ ${amount / USD_RATE:,.2f})"
+    pattern = r"(\d{1,3}(?:[ ,.\u202f\u00a0]\d{3})+|\d+)\s*(?:F\s?CFA|FCFA|XOF)(?!\s*\(≈)"
+    return re.sub(pattern, convert, text)
+
+
 def answer_question(question, collection, history=None, top_k=TOP_K, temperature=TEMPERATURE):
     """
     One full RAG turn. Returns everything, so the Streamlit page can show each step.
@@ -320,7 +355,7 @@ def answer_question(question, collection, history=None, top_k=TOP_K, temperature
 
     chunks = search(search_query, collection, top_k)
     messages = build_messages(question, chunks, history)
-    answer = ask_llm(messages, temperature)
+    answer = add_dollars(ask_llm(messages, temperature))
     sources = sorted({c["metadata"]["source"] for c in chunks})
     return {"search_query": search_query, "chunks": chunks, "messages": messages,
             "answer": answer, "sources": sources}

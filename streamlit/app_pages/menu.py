@@ -1,39 +1,100 @@
 import streamlit as st
-from menu_data import MENU, CATEGORIES
+from menu_data import MENU, CATEGORIES, TAG_LABELS, PICKUP, delivery_fee, money
+from store import add_order
+from customer import (sign_in_form, dish_card, cart_total, cart_count,
+                      change_qty, remove_from_cart)
 
-st.title("🍽️ Menu")
-st.caption("This menu is read from the same documents the AI uses, so they always agree.")
+st.title("🍽️ Menu & Order")
+
+
+def place_order():
+    # Send the order to the shared store so the kitchen can see it
+    items_total = cart_total()
+    fee = delivery_fee(st.session_state.zone, items_total)
+    order_id = add_order(st.session_state.cart, st.session_state.zone, fee, st.session_state.notes, "Menu")
+    st.session_state.cart = []
+    st.session_state.notes = ""
+    st.session_state.just_ordered = order_id
+
+
+def clear_order():
+    st.session_state.cart = []
+
+
+# Celebrate right after an order is placed
+if st.session_state.get("just_ordered"):
+    st.success(f"✅ Order #{st.session_state.just_ordered} was sent to the kitchen! "
+               "Follow its status on the Home page.")
+    st.balloons()
+    st.session_state.just_ordered = None
 
 # ---------- Filters ----------
-col1, col2, col3 = st.columns([2, 2, 1])
-search = col1.text_input("Search a dish", placeholder="e.g. pizza, poulet, nutella")
-chosen = col2.multiselect("Categories", CATEGORIES, default=CATEGORIES)
-max_price = col3.number_input("Max price (F CFA)", min_value=0, max_value=50000, value=20000, step=500)
-sort_by = st.selectbox("Sort by", ["Category", "Price: low to high", "Price: high to low", "Name"])
+with st.container(border=True):
+    col1, col2, col3 = st.columns(3)
+    search = col1.text_input("🔍 Search a dish", placeholder="e.g. pizza, poulet, café")
+    categories = col2.multiselect("Category", CATEGORIES, default=CATEGORIES[:1])
+    avoid = col3.multiselect("Avoid ingredients", list(TAG_LABELS.values()))
 
-dishes = [dish for dish in MENU
-          if dish.category in chosen
-          and dish.price <= max_price
-          and search.lower() in (dish.name + " " + dish.description).lower()]
+    col1, col2 = st.columns(2, vertical_alignment="bottom")
+    highest = max([dish.price for dish in MENU])
+    max_price = col1.slider("Max price (F CFA)", 1000, highest, highest, step=500)
+    cheapest_first = col2.checkbox("💲 Cheapest first")
 
-if sort_by == "Price: low to high":
+# Keep only the dishes that match all filters (a search looks in every category)
+dishes = [
+    dish for dish in MENU
+    if search.lower() in (dish.name + " " + dish.description + " " + dish.section).lower()
+    and (search or not categories or dish.category in categories)
+    and not any([TAG_LABELS.get(tag, tag) in avoid for tag in dish.tags])
+    and dish.price <= max_price
+]
+if cheapest_first:
     dishes.sort(key=lambda d: d.price)
-elif sort_by == "Price: high to low":
-    dishes.sort(key=lambda d: d.price, reverse=True)
-elif sort_by == "Name":
-    dishes.sort(key=lambda d: d.name)
 
-st.write(f"**{len(dishes)} dishes found**")
-if not dishes:
-    st.info("No dish matches these filters.")
+menu_col, order_col = st.columns(2)
 
-# ---------- One card per dish, 3 per row ----------
-columns = st.columns(3)
-for i, dish in enumerate(dishes):
-    with columns[i % 3]:
-        with st.container(border=True):
-            st.markdown(f"**{dish.name}**")
-            st.caption(f"{dish.category} › {dish.section}")
-            if dish.description:
-                st.write(dish.description)
-            st.markdown(f"💲 **{dish.price_text()}**")
+# ---------- Menu ----------
+with menu_col:
+    st.subheader(f"Menu ({len(dishes)} dishes)")
+    if not dishes:
+        st.warning("No dish matches your filters.")
+    for dish in dishes:
+        dish_card(dish, "menu")
+
+# ---------- Current order ----------
+with order_col:
+    with st.container(border=True):
+        st.subheader(f"🧾 My order ({cart_count()} items)")
+
+        if not st.session_state.cart:
+            st.info("Your order is empty. Add dishes from the menu.")
+        else:
+            for item in st.session_state.cart:
+                info, minus_col, plus_col, del_col = st.columns(4, vertical_alignment="center")
+                info.markdown(f"**{item['qty']}× {item['name']}**  \n{money(item['price'] * item['qty'])}")
+                minus_col.button("➖", key=f"minus_{item['name']}", on_click=change_qty,
+                                 args=(item["name"], -1), width="stretch")
+                plus_col.button("➕", key=f"plus_{item['name']}", on_click=change_qty,
+                                args=(item["name"], 1), width="stretch")
+                del_col.button("🗑️", key=f"del_{item['name']}", on_click=remove_from_cart,
+                               args=(item["name"],), width="stretch")
+
+            st.markdown("---")
+            items_total = cart_total()
+            fee = delivery_fee(st.session_state.zone, items_total)
+            col1, col2 = st.columns(2)
+            col1.metric("Dishes", money(items_total))
+            if st.session_state.zone == PICKUP:
+                col2.metric("Pickup", "Free")
+            else:
+                col2.metric(f"Delivery · {st.session_state.zone}", money(fee))
+            st.metric("Total (cash only)", money(items_total + fee))
+            st.caption("📍 Change the delivery zone in the sidebar.")
+
+            st.text_area("Notes for the kitchen", key="notes", placeholder="e.g. no onions")
+            if st.session_state.customer is None:
+                sign_in_form("order")
+            else:
+                col1, col2 = st.columns(2)
+                col1.button("✅ Place order", type="primary", on_click=place_order, width="stretch")
+                col2.button("🗑️ Clear", on_click=clear_order, width="stretch")

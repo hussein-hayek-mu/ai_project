@@ -6,3 +6,4 @@ streamlit/.streamlit/secrets.toml
 rag/chroma_persist/
 documents/uploads/
 .venv/
+streamlit/data.json

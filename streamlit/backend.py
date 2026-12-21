@@ -1,39 +1,67 @@
 # Connects the Streamlit app to:
 #   - the RAG pipeline       ../rag/full_rag.py
 #   - the multi-agent graph  ../multi_agent/multi_agent.py
+#
+# A Python module is imported only once by the server, so the variables below
+# stay in memory between clicks: the embedding model and ChromaDB load only once.
 import os
 import sys
-import streamlit as st
+import hmac
 
 PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PROJECT_FOLDER, "rag"))
 sys.path.insert(0, os.path.join(PROJECT_FOLDER, "multi_agent"))
-import full_rag  # noqa: E402  (needs the lines above first)
+import full_rag  # noqa: E402  (needs the lines above first; it also reads the .env file)
 
 UPLOAD_FOLDER = os.path.join(full_rag.DOCUMENTS_FOLDER, "uploads")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+
+collection = None  # the ChromaDB collection, loaded the first time it is needed
+
+
+# ---------- Staff login ----------
+def check_password(password):
+    """True if the password is the one in the .env file."""
+    if not ADMIN_PASSWORD:
+        return False
+    return hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode())
 
 
 # ---------- RAG ----------
-@st.cache_resource(show_spinner="Loading the embedding model and the vector database...")
 def load_rag():
-    """Loaded once for the whole server, not at every click."""
-    collection = full_rag.get_collection()
-    full_rag.get_embedder()
+    global collection
+    if collection is None:
+        collection = full_rag.get_collection()
+        full_rag.get_embedder()
     return collection
 
 
-def rebuild_index():
-    """Delete and rebuild the vector database (after uploading new documents)."""
-    load_rag.clear()
-    full_rag.get_collection(rebuild=True)
-    return load_rag()
-
-
-def save_uploaded_file(uploaded_file):
+def add_uploaded_file(uploaded_file):
+    """Save the file in documents/uploads/ and add its chunks to the vector database."""
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-    with open(os.path.join(UPLOAD_FOLDER, uploaded_file.name), "wb") as f:
+    path = os.path.join(UPLOAD_FOLDER, uploaded_file.name)
+    with open(path, "wb") as f:
         f.write(uploaded_file.getbuffer())
-    return uploaded_file.name
+    return full_rag.add_file(load_rag(), path)
+
+
+def delete_uploaded_file(name):
+    """Remove the file from the folder and from the vector database."""
+    full_rag.remove_file(load_rag(), f"uploads/{name}")
+    os.remove(os.path.join(UPLOAD_FOLDER, name))
+
+
+def list_uploaded_files():
+    if not os.path.isdir(UPLOAD_FOLDER):
+        return []
+    return sorted(os.listdir(UPLOAD_FOLDER))
+
+
+def rebuild_index():
+    """Delete and rebuild the whole vector database from the documents folder."""
+    global collection
+    collection = full_rag.get_collection(rebuild=True)
+    return collection
 
 
 def index_summary():
@@ -45,8 +73,7 @@ def index_summary():
 
 
 # ---------- Multi-agent ----------
-@st.cache_resource(show_spinner="Building the agents graph...")
 def load_agents():
     load_rag()  # the RAG agent needs the vector database
-    import multi_agent
+    import multi_agent  # imported once, then Python keeps it
     return multi_agent
