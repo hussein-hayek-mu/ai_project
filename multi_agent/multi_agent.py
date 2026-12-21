@@ -156,7 +156,10 @@ def order_lookup(state: AgentState):
     for item in order.get("dishes") or []:
         name = item.get("name")
         if name in MENU_PRICES:
-            qty = max(1, min(int(item.get("qty") or 1), 50))
+            try:
+                qty = max(1, min(int(item.get("qty") or 1), 50))
+            except (TypeError, ValueError):
+                qty = 1  # the LLM wrote something that is not a number
             dishes.append({"name": name, "qty": qty, "price": MENU_PRICES[name]})
     zone = order.get("zone") if order.get("zone") in DELIVERY_FEES else None
 

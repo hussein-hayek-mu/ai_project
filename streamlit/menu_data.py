@@ -83,8 +83,8 @@ def load_menu_rows():
     rows = []
     for doc in DOCUMENTS:
         meta = doc["metadata"]
-        if meta.get("type") != "menu_item":
-            continue
+        if meta.get("type") != "menu_item" or not meta.get("orderable", True):
+            continue  # only the dishes a customer can order (same list as the agents)
         rows.append({
             "name": meta["name"],
             "category": CATEGORY_NAMES.get(meta["tab"], meta["tab"]),

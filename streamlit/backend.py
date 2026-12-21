@@ -37,12 +37,19 @@ def load_rag():
 
 
 def add_uploaded_file(uploaded_file):
-    """Save the file in documents/uploads/ and add its chunks to the vector database."""
+    """Save the file in documents/uploads/ and add its chunks to the vector database.
+    Returns the number of chunks (0 = no text found, the file is not kept)."""
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     path = os.path.join(UPLOAD_FOLDER, uploaded_file.name)
     with open(path, "wb") as f:
         f.write(uploaded_file.getbuffer())
-    return full_rag.add_file(load_rag(), path)
+    try:
+        count = full_rag.add_file(load_rag(), path)
+    except Exception:
+        count = 0  # e.g. a damaged or password-protected PDF
+    if count == 0:
+        os.remove(path)
+    return count
 
 
 def delete_uploaded_file(name):

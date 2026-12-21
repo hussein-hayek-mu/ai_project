@@ -90,7 +90,7 @@ def read_file(path):
     if path.endswith(".pdf"):
         from PyPDF2 import PdfReader
         return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:  # a wrong character never stops the upload
         return f.read()
 
 

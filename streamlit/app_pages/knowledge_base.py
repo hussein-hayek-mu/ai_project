@@ -24,7 +24,10 @@ if submitted:
     for file in files:
         with st.spinner(f"Adding {file.name}..."):
             count = backend.add_uploaded_file(file)
-        st.success(f"✅ {file.name}: {count} chunk(s) added.")
+        if count:
+            st.success(f"✅ {file.name}: {count} chunk(s) added.")
+        else:
+            st.error(f"❌ {file.name}: no text could be read (scanned or protected file?). Nothing was added.")
 
 # ---------- Documents ----------
 chunks_df = pd.DataFrame(backend.index_summary())
