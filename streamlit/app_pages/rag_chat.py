@@ -1,13 +1,11 @@
+# Page "Ask the Waiter" (customers): a chat with the RAG waiter (full_rag.py).
+# Each answer shows its sources and how it was found (RAG steps 5, 6 and 7).
 import time
 import streamlit as st
 import pandas as pd
 import backend
 from backend import full_rag
 from store import STORE, log_question
-
-st.title("💬 Ask the Waiter")
-st.write("Ask about dishes, prices, delivery or payment. "
-         "The waiter answers only from the restaurant's documents, and shows its sources.")
 
 EXAMPLES = [
     "What pizzas do you have?",
@@ -63,7 +61,11 @@ def show_reply(reply):
         st.markdown("**Step 7 · Grounded answer** with the sources above.")
 
 
-# ---------- Sidebar controls for this page ----------
+# ---------- Page ----------
+st.title("💬 Ask the Waiter")
+st.write("Ask about dishes, prices, delivery or payment. "
+         "The waiter answers only from the restaurant's documents, and shows its sources.")
+
 if st.sidebar.button("🗑️ Clear chat"):
     st.session_state.rag_messages = []
 

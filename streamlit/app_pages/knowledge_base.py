@@ -1,3 +1,5 @@
+# Page "Knowledge Base" (staff only): upload documents for the RAG, see what is in
+# the vector database, test the search and look inside the chunks.
 import streamlit as st
 import pandas as pd
 import backend

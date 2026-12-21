@@ -1,40 +1,49 @@
+# Page "Home" (everyone): welcome, the 3 ways to use the app, the customer's orders
+# and a few dishes to start with.
 from datetime import datetime
 import streamlit as st
 from menu_data import MENU, RESTAURANT_NAME, PHONE, DELIVERY_FEES, money
 from store import STORE
 from customer import sign_in_form, dish_card, order_progress
 
+# The 3 cards at the top: (title, text, page to open, link text)
+HOW_IT_WORKS = [
+    ("1. 🍽️ Browse", "Filter the menu by category, price and ingredients.",
+     "app_pages/menu.py", "Open the menu"),
+    ("2. 💬 Ask", "Ask the waiter about dishes, prices, delivery or payment.",
+     "app_pages/rag_chat.py", "Ask the waiter"),
+    ("3. ✅ Order", "Tell the AI agents what you want, even with a budget. They check it for you.",
+     "app_pages/agents_chat.py", "Open the order assistant"),
+]
 # A few favourites shown at the bottom of the page
 CHEF_PICKS = ["Cheese Burger", "Pizza Royale", "Shawarma Poulet", "Crêpe Nutella"]
 
 customer = st.session_state.customer
+
+# ---------- Welcome ----------
 hour = datetime.now().hour
-greeting = "Good morning" if hour < 12 else "Good afternoon" if hour < 18 else "Good evening"
-name = f" {customer['name'].split()[0]}" if customer else ""
+if hour < 12:
+    greeting = "Good morning"
+elif hour < 18:
+    greeting = "Good afternoon"
+else:
+    greeting = "Good evening"
+if customer:
+    greeting += " " + customer["name"].split()[0]  # first name only
 
 st.title(f"🏠 Welcome to {RESTAURANT_NAME}")
-st.write(f"{greeting}{name}! I'm your AI waiter. Browse the menu, ask me anything about the dishes "
+st.write(f"{greeting}! I'm your AI waiter. Browse the menu, ask me anything about the dishes "
          "and delivery, and order in a few clicks.")
 st.markdown(f":green-badge[Open now · 24/7] :orange-badge[Angré, Abidjan] "
             f":blue-badge[{PHONE}] :violet-badge[Cash on delivery]")
 
 # ---------- How it works ----------
-col1, col2, col3 = st.columns(3)
-with col1:
-    with st.container(border=True, height="stretch"):
-        st.subheader("1. 🍽️ Browse")
-        st.write("Filter the menu by category, price and ingredients.")
-        st.page_link("app_pages/menu.py", label="Open the menu", icon="➡️")
-with col2:
-    with st.container(border=True, height="stretch"):
-        st.subheader("2. 💬 Ask")
-        st.write("Ask the waiter about dishes, prices, delivery or payment.")
-        st.page_link("app_pages/rag_chat.py", label="Ask the waiter", icon="➡️")
-with col3:
-    with st.container(border=True, height="stretch"):
-        st.subheader("3. ✅ Order")
-        st.write("Tell the AI agents what you want, even with a budget. They check it for you.")
-        st.page_link("app_pages/agents_chat.py", label="Open the order assistant", icon="➡️")
+for col, (title, text, page, link) in zip(st.columns(3), HOW_IT_WORKS):
+    with col:
+        with st.container(border=True, height="stretch"):
+            st.subheader(title)
+            st.write(text)
+            st.page_link(page, label=link, icon="➡️")
 
 # ---------- Quick facts about the menu ----------
 col1, col2, col3 = st.columns(3)

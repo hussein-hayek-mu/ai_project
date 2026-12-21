@@ -1,3 +1,5 @@
+# Page "Order Assistant" (customers): a chat with the team of AI agents (multi_agent.py).
+# Each answer shows what every agent did, and a checked order can be sent to the kitchen.
 import time
 import streamlit as st
 import pandas as pd
@@ -5,10 +7,6 @@ import backend
 from backend import full_rag
 from store import add_order, log_question
 from customer import sign_in_form
-
-st.title("🛎️ Order Assistant")
-st.write("Write your order in your own words (even with a budget), or ask a question. "
-         "A team of AI agents (LangGraph) works on it together.")
 
 # Node name in the LangGraph graph -> the agent behind it
 AGENTS = {
@@ -112,8 +110,9 @@ def show_reply(reply, is_last):
                        "Write your zone (e.g. “to Vallon”) to get it delivered.")
         st.button("🧑‍🍳 Send to kitchen", key=f"send_{reply['id']}", type="primary",
                   on_click=send_or_ask, args=(reply,))
-        if st.session_state.get("pending_send") == reply["id"] and st.session_state.customer is None:
-            sign_in_form("agents", then=send_to_kitchen, args=(reply,))  # sign in, then send
+        # The customer clicked "Send" before signing in: ask who is ordering, then send
+        if st.session_state.pending_send == reply["id"] and st.session_state.customer is None:
+            sign_in_form("agents", then=send_to_kitchen, args=(reply,))
     if reply.get("suggestion") and is_last:
         st.button("✅ Take this suggestion", key=f"take_{reply['id']}", on_click=take_suggestion)
 
@@ -128,13 +127,9 @@ def show_reply(reply, is_last):
                                    for node, (name, role) in AGENTS.items()]), hide_index=True)
 
 
-# ---------- Sidebar controls for this page ----------
-if st.sidebar.button("🗑️ Clear chat"):
-    st.session_state.agent_messages = []
-    st.session_state.pending_send = None
-
 def show_chat():
-    if st.session_state.get("celebrate"):
+    """The chat: the history, then the box to write a new message."""
+    if st.session_state.celebrate:
         st.balloons()
         st.session_state.celebrate = False
 
@@ -148,6 +143,7 @@ def show_chat():
                 show_reply(message, message is messages[-1])
 
     # ---------- New message ----------
+    # typed by the customer, or "OK, I take your suggestion" after a click on that button
     question = st.chat_input("Ask or order...") or st.session_state.pop("next_question", None)
 
     # Example buttons, shown only before the first message
@@ -172,6 +168,15 @@ def show_chat():
             log_question("Order Assistant", question, path_name([s["node"] for s in reply["steps"]]))
         st.rerun()  # show the answer from the history, with its buttons
 
+
+# ---------- Page ----------
+st.title("🛎️ Order Assistant")
+st.write("Write your order in your own words (even with a budget), or ask a question. "
+         "A team of AI agents (LangGraph) works on it together.")
+
+if st.sidebar.button("🗑️ Clear chat"):
+    st.session_state.agent_messages = []
+    st.session_state.pending_send = None
 
 if full_rag.DEEPSEEK_API_KEY:
     show_chat()

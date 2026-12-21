@@ -7,17 +7,25 @@ from customer import sign_in_form, sign_out, cart_total, cart_count
 
 st.set_page_config(page_title="RESTO24 AI Waiter", page_icon="🍽️", layout="wide")
 
-# ---------- Session state: private to each browser tab ----------
-if "cart" not in st.session_state:
-    st.session_state.cart = []             # dishes in this customer's order
-if "customer" not in st.session_state:
-    st.session_state.customer = None       # {"name", "phone"} once the customer signs in
-if "rag_messages" not in st.session_state:
-    st.session_state.rag_messages = []     # chat with the waiter (RAG)
-if "agent_messages" not in st.session_state:
-    st.session_state.agent_messages = []   # chat with the agents
-if "is_staff" not in st.session_state:
-    st.session_state.is_staff = False      # True after the staff password is entered
+# ---------- Session state: what the app remembers for each browser tab ----------
+# Everything the app remembers between clicks is listed here, with its starting value.
+DEFAULTS = {
+    "cart": [],               # dishes in this customer's order
+    "customer": None,         # {"name", "phone"} once the customer signs in
+    "rag_messages": [],       # chat with the waiter (RAG)
+    "agent_messages": [],     # chat with the agents
+    "is_staff": False,        # True after the staff password is entered
+    "sign_in_error": "",      # message shown under a sign-in form
+    "pending_dish": None,     # dish waiting for the customer to sign in before it is added
+    "pending_send": None,     # agents' order waiting for the customer to sign in before it is sent
+    "last_added": None,       # dish whose card says "Added!" (only once)
+    "just_ordered": None,     # order number shown once after "Place order"
+    "celebrate": False,       # balloons once after "Send to kitchen"
+    "settings_saved": False,  # "Settings saved." shown once
+}
+for key, value in DEFAULTS.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 # ---------- Navigation: customers see 4 pages, staff see 4 more ----------
 customer_pages = [

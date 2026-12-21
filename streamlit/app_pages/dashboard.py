@@ -1,18 +1,42 @@
+# Page "Dashboard" (staff only): key numbers and charts about the orders,
+# the customers, the AI chats and the menu.
 import streamlit as st
 import pandas as pd
 from menu_data import MENU, money
 from backend import full_rag
 from store import STORE
 
-st.title("📊 Dashboard")
-st.caption("Staff only: how the restaurant and the AI waiter are doing.")
-
 orders = STORE["orders"]
 questions = STORE["questions"]
 
-# ---------- Key numbers ----------
+
+def chart_card(title, data, empty_text):
+    """A bordered card with a bar chart, or a message when there is no data yet."""
+    with st.container(border=True):
+        st.subheader(title)
+        if len(data) > 0:
+            st.bar_chart(data)
+        else:
+            st.info(empty_text)
+
+
+# ---------- Prepare the data ----------
 revenue = sum([order["total"] for order in orders])
 customers = {order["phone"]: order["customer"] for order in orders}  # one entry per phone number
+ordered_items = [item for order in orders for item in order["items"]]
+agent_paths = [q["agents path"] for q in questions if q["agents path"]]
+menu_df = pd.DataFrame([dish.to_dict() for dish in MENU])
+
+# How many of each value, e.g. {"New": 3, "Delivered": 5}, ready for a bar chart
+most_ordered = pd.DataFrame(ordered_items, columns=["name", "qty"]).groupby("name")["qty"].sum()
+orders_by_status = pd.Series([order["status"] for order in orders], name="status").value_counts()
+messages_by_chat = pd.Series([q["chat"] for q in questions], name="chat").value_counts()
+paths_count = pd.Series(agent_paths).value_counts()
+
+# ---------- Page ----------
+st.title("📊 Dashboard")
+st.caption("Staff only: how the restaurant and the AI waiter are doing.")
+
 col1, col2, col3, col4, col5 = st.columns(5)
 col1.metric("🧾 Orders", len(orders), border=True)
 col2.metric("👥 Customers", len(customers), border=True)
@@ -23,20 +47,9 @@ col5.metric("📚 Documents", len(full_rag.list_document_files()), border=True)
 # ---------- Orders ----------
 left, right = st.columns(2)
 with left:
-    with st.container(border=True):
-        st.subheader("🔥 Most ordered dishes")
-        ordered_items = [item for order in orders for item in order["items"]]
-        if ordered_items:
-            st.bar_chart(pd.DataFrame(ordered_items).groupby("name")["qty"].sum())
-        else:
-            st.info("No orders yet.")
+    chart_card("🔥 Most ordered dishes", most_ordered, "No orders yet.")
 with right:
-    with st.container(border=True):
-        st.subheader("📦 Orders by status")
-        if orders:
-            st.bar_chart(pd.DataFrame(orders)["status"].value_counts())
-        else:
-            st.info("No orders yet.")
+    chart_card("📦 Orders by status", orders_by_status, "No orders yet.")
 
 # ---------- Customers ----------
 with st.container(border=True):
@@ -54,32 +67,17 @@ with st.container(border=True):
 # ---------- The AI ----------
 left, right = st.columns(2)
 with left:
-    with st.container(border=True):
-        st.subheader("💬 Messages per chat")
-        if questions:
-            st.bar_chart(pd.DataFrame(questions)["chat"].value_counts())
-        else:
-            st.info("No messages yet.")
+    chart_card("💬 Messages per chat", messages_by_chat, "No messages yet.")
 with right:
-    with st.container(border=True):
-        st.subheader("🤖 Paths taken by the agents")
-        paths = [q["agents path"] for q in questions if q["agents path"]]
-        if paths:
-            st.bar_chart(pd.Series(paths).value_counts())
-        else:
-            st.info("Nobody used the order assistant yet.")
+    chart_card("🤖 Paths taken by the agents", paths_count, "Nobody used the order assistant yet.")
 
 # ---------- The menu ----------
-menu_df = pd.DataFrame([dish.to_dict() for dish in MENU])
 left, right = st.columns(2)
 with left:
-    with st.container(border=True):
-        st.subheader("🍽️ Dishes per category")
-        st.bar_chart(menu_df["Category"].value_counts())
+    chart_card("🍽️ Dishes per category", menu_df["Category"].value_counts(), "")
 with right:
-    with st.container(border=True):
-        st.subheader("💲 Average price per category (F CFA)")
-        st.bar_chart(menu_df.groupby("Category")["Price (F CFA)"].mean().round())
+    chart_card("💲 Average price per category (F CFA)",
+               menu_df.groupby("Category")["Price (F CFA)"].mean().round(), "")
 
 # ---------- What customers ask ----------
 with st.expander(f"💬 Latest messages from customers ({len(questions)})"):
