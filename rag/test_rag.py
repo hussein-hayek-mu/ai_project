@@ -99,7 +99,7 @@ def main():
     parser.add_argument("--rebuild", action="store_true")
     args = parser.parse_args()
 
-    collection = full_rag.get_db_collection(rebuild=args.rebuild)
+    collection = full_rag.get_collection(rebuild=args.rebuild)
     history = []
     rows, retrieval_ok, answer_ok, retrieval_total = [], 0, 0, 0
 
@@ -108,13 +108,14 @@ def main():
             history = []
 
         if args.answers:
-            result = full_rag.answer_question(test["q"], history, collection)
+            result = full_rag.answer_question(test["q"], collection, history)
             chunks, search_query, answer = result["chunks"], result["search_query"], result["answer"]
             history += [{"role": "user", "content": test["q"]},
                         {"role": "assistant", "content": answer}]
         else:
-            search_query = full_rag.make_standalone_question(test["q"], history)
-            chunks = full_rag.retrieve_relevant_chunks(search_query, collection)
+            previous = [m["content"] for m in history if m["role"] == "user"]
+            search_query = f"{previous[-1]} {test['q']}" if previous else test["q"]
+            chunks = full_rag.search(search_query, collection)
             answer = None
             history += [{"role": "user", "content": test["q"]}]
 

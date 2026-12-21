@@ -6,5 +6,8 @@ sentence-transformers
 chromadb
 openai
 python-dotenv
-python-docx
 PyPDF2
+# Multi-agent workflow (multi_agent/multi_agent.py)
+langgraph
+langchain
+langchain-openai
