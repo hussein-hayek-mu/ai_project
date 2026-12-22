@@ -1,6 +1,7 @@
 # Page "Order Assistant" (customers): a chat with the team of AI agents (multi_agent.py).
 # Each answer shows what every agent did, and a checked order can be sent to the kitchen.
 import time
+import traceback
 import streamlit as st
 import backend
 from backend import full_rag
@@ -43,6 +44,7 @@ def get_agents_reply(question):
                 state.update(output)
                 steps.append({"node": node, "output": what_it_did(output)})
     except Exception:
+        traceback.print_exc()  # the real error, in the terminal that runs Streamlit
         return {"role": "assistant", "content": SORRY, "id": len(messages) + 2}  # internet or API problem
 
     reply = {"role": "assistant", "content": state["message"], "steps": steps,

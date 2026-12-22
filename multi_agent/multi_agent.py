@@ -45,6 +45,8 @@ def get_deepseek(think=False):
         temperature=0,
         max_tokens=4000 if think else 1000,
         timeout=60 if think else 30,
+        # a stuck request is tried again, but only a few times: each try can cost tokens
+        max_retries=1 if think else 2,
         extra_body=None if think else full_rag.LLM_EXTRA_BODY,
     )
     return llm_model
@@ -203,7 +205,9 @@ def suggest_cheaper(state: AgentState):
         {
             "messages": f"The customer wants {wanted}. This costs {state['total']} F CFA with delivery, "
                         f"but the budget is {state['budget']} F CFA. Suggest a cheaper order."
-        }
+        },
+        # model -> tool -> model is 3 steps; 7 allows one more tool call, then it stops (saves tokens)
+        config={"recursion_limit": 7},
     )
     text = result["messages"][-1].content
     message = (f"**Your order costs {state['total']:,} F CFA, which is over your budget of "

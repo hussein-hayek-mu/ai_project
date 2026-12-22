@@ -1,6 +1,7 @@
 # Page "Ask the Waiter" (customers): a chat with the RAG waiter (rag/full_rag.py).
 # Each answer shows its sources and how it was found (RAG steps 5 to 8).
 import time
+import traceback
 import streamlit as st
 import pandas as pd
 import backend
@@ -25,6 +26,7 @@ def get_waiter_reply(question):
         result = full_rag.answer_question(question, backend.load_rag(), history,
                                           top_k=settings["top_k"], temperature=settings["temperature"])
     except Exception:
+        traceback.print_exc()  # the real error, in the terminal that runs Streamlit
         return {"role": "assistant", "content": SORRY}  # internet or API problem
     return {
         "role": "assistant",

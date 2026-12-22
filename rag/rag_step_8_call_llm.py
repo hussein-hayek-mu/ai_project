@@ -22,7 +22,9 @@ def generate_answer(prompt, api_key, temperature=0.7,
     # Initialize OpenAI client with DeepSeek endpoint
     client = OpenAI(
         api_key=api_key,
-        base_url=base_url
+        base_url=base_url,
+        timeout=30,     # the default is 10 minutes: the customer would wait forever
+        max_retries=2,  # try a stuck request again, but not too often (each try can cost tokens)
     )
     
     print("\nSending request to DeepSeek...")
