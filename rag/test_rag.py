@@ -6,7 +6,7 @@ Usage (from this folder):
     python test_rag.py            # retrieval only: is the expected document retrieved? (free, no LLM)
     python test_rag.py --answers  # also ask the LLM and check the answers for key facts
 
-A report is written to rag_full_all_steps/test_report.md.
+A report is written to rag/test_report.md.
 """
 import os
 import re

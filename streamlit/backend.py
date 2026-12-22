@@ -1,5 +1,5 @@
 # Connects the Streamlit app to:
-#   - the RAG pipeline       ../rag_full_all_steps/full_rag.py (the course RAG, step by step)
+#   - the RAG pipeline       ../rag/full_rag.py (the course RAG, step by step)
 #   - the multi-agent graph  ../multi_agent/multi_agent.py
 #
 # A Python module is imported only once by the server, so the variables below
@@ -9,7 +9,7 @@ import sys
 import hmac
 
 PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(PROJECT_FOLDER, "rag_full_all_steps"))
+sys.path.insert(0, os.path.join(PROJECT_FOLDER, "rag"))
 sys.path.insert(0, os.path.join(PROJECT_FOLDER, "multi_agent"))
 import full_rag  # noqa: E402  (needs the lines above first; it also reads the .env file)
 

@@ -19,7 +19,7 @@ except Exception:
     pass
 
 # ---------- Folders ----------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))           # rag_full_all_steps/
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))           # rag/
 PROJECT_DIR = os.path.dirname(BASE_DIR)
 DOCUMENTS_FOLDER = os.path.join(PROJECT_DIR, "documents")
 CHROMA_FOLDER = os.path.join(BASE_DIR, "chroma_persist")

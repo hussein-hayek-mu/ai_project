@@ -1,29 +1,12 @@
-"""
-RESTO24 AI waiter - the course RAG, step by step, connected to our restaurant.
-
-Steps 1 to 4 build the knowledge base (build_index), once:
-    rag_step_1_loading -> rag_step_2_chunking -> rag_step_3_embeddings -> rag_step_4_vector_db
-Steps 5 to 8 answer a question (answer_question):
-    step 5 (embed the question) -> rag_step_6_similarity -> rag_step_7_prompt -> rag_step_8_call_llm
-
-What we added to the course flow (and why):
-- Step 1 runs on every subfolder of documents/ (items/, sections/, zones/, general/, uploads/),
-  and the '---' header of each .md file becomes metadata (type, price, zone...).
-- Step 2: every chunk keeps the metadata of its document, a readable id (e.g. zones/vallon)
-  and the document title, so a cut chunk still says which dish it is about.
-- The database is built only once, not at every run, and one uploaded file can be added alone.
-- Step 6 keeps only the dishes under the customer's budget, and adds the closest menu section.
-- Step 7: the waiter's rules and the conversation come before the course prompt.
-
-Run it in the terminal (from this folder):
-    python rag_step_by_step.py             # ask the waiter
-    python rag_step_by_step.py --rebuild   # build the vector database again first
-"""
 import io
 import os
 import sys
 import contextlib
 from collections import Counter
+
+
+
+
 
 from rag_step_1_loading import load_documents_from_folder
 from rag_step_2_chunking import chunk_documents
@@ -153,7 +136,7 @@ def build_index(collection):
 
 def get_collection(rebuild=False):
     """Open the vector database. Build it the first time, or again with rebuild=True."""
-    client = get_vector_db_client(CHROMA_FOLDER)  # always the rag_full_all_steps/chroma_persist folder
+    client = get_vector_db_client(CHROMA_FOLDER)  # always the rag/chroma_persist folder
 
     if rebuild:
         try:

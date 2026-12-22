@@ -22,8 +22,8 @@ import os
 import sys
 import json
 
-# The RAG pipeline (the course RAG, step by step) is in ../rag_full_all_steps/full_rag.py
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rag_full_all_steps"))
+# The RAG pipeline (the course RAG, step by step) is in ../rag/full_rag.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rag"))
 import full_rag  # noqa: E402
 
 # ----------------- Restaurant database (read from the documents) ----------------------

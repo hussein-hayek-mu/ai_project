@@ -1,4 +1,4 @@
-# Page "Ask the Waiter" (customers): a chat with the RAG waiter (rag_full_all_steps/full_rag.py).
+# Page "Ask the Waiter" (customers): a chat with the RAG waiter (rag/full_rag.py).
 # Each answer shows its sources and how it was found (RAG steps 5 to 8).
 import time
 import streamlit as st

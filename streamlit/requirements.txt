@@ -1,7 +1,7 @@
 # Interface
 streamlit>=1.46
 pandas
-# RAG pipeline (rag_full_all_steps/)
+# RAG pipeline (rag/)
 sentence-transformers
 chromadb
 openai
