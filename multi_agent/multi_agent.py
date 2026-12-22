@@ -1,18 +1,3 @@
-"""
-RESTO24 - Multi-agent workflow with LangGraph.
-
-The agents share one state (AgentState) and each one fills its part of it:
-
-    classify ──> question ──> RAG retrieval ──> menu answer ─────────────────────────────────────┐
-       │                        ^                                                                │
-       │                        │ (no dish found)                                                │
-       │                        │                                                                v
-       └──> order ──> order lookup ──> order total ──> within budget ──> confirm order ──> final format
-                                            │                                                    ^
-                                            └──> over budget ──> suggest cheaper ────────────────┘
-
-Run it in the terminal:   python multi_agent.py
-"""
 from langgraph.graph import StateGraph, END
 from typing import TypedDict
 from langchain.agents import create_agent
