@@ -272,33 +272,3 @@ def answer_question(question, collection, history=None, top_k=TOP_K, temperature
         "answer": answer,
         "sources": sources,
     }
-
-
-def main():
-    # steps 1 to 4: load, chunk, embed and store (only the first time, or with --rebuild)
-    my_rag_collection = get_collection(rebuild="--rebuild" in sys.argv)
-    print("\nWelcome to RESTO24! Ask about the menu, prices or delivery. Type 'exit' to quit.")
-
-    history = []
-    while True:
-        # step 5: write query
-        user_question = input("\nEnter your questions / query here: whats in your mind today? ").strip()
-        if user_question.lower() in ["exit", "quit"]:
-            break
-        if not user_question:
-            continue
-
-        # steps 5 to 8
-        try:
-            result = answer_question(user_question, my_rag_collection, history)
-        except RuntimeError as error:
-            print(f"\n{error}")
-            continue
-        print(f"\nWaiter: {result['answer']}")
-        print(f"Sources: {', '.join(result['sources'])}")
-        history += [{"role": "user", "content": user_question},
-                    {"role": "assistant", "content": result["answer"]}]
-
-
-if __name__ == "__main__":
-    main()
