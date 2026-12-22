@@ -1,12 +1,12 @@
 """
-Check the RESTO24 waiter against the 22 test questions of info/test_questions.md
-(translated to English, since customers will talk to the waiter in English).
+Check the RESTO24 waiter (the course RAG in this folder) against 22 test questions,
+asked in English like a customer would.
 
-Usage:
+Usage (from this folder):
     python test_rag.py            # retrieval only: is the expected document retrieved? (free, no LLM)
-    python test_rag.py --answers  # also ask DeepSeek and check the answers for key facts
+    python test_rag.py --answers  # also ask the LLM and check the answers for key facts
 
-A report is written to rag/test_report.md.
+A report is written to rag_full_all_steps/test_report.md.
 """
 import os
 import re

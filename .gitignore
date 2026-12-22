@@ -3,7 +3,8 @@ __pycache__/
 *.py[cod]
 streamlit/.streamlit/secrets.toml
 # created automatically on the first run
-rag/chroma_persist/
+rag_full_all_steps/chroma_persist/
 documents/uploads/
 .venv/
 streamlit/data.json
+rag_full_all_steps/test_report.md

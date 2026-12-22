@@ -15,9 +15,10 @@ collection = backend.load_rag()
 # ---------- Upload form ----------
 with st.form("upload_form", clear_on_submit=True):
     st.subheader("📥 Add documents")
-    st.write("A new promotion, new opening hours, a new dish... (.md, .txt or .pdf). "
+    st.write("A new promotion, new opening hours, a new dish... (.md, .txt, .pdf, .docx, .csv, .json or .xlsx). "
              "Each file is cut into chunks, turned into vectors and stored in ChromaDB right away.")
-    files = st.file_uploader("Choose documents", type=["md", "txt", "pdf"], accept_multiple_files=True)
+    files = st.file_uploader("Choose documents", type=["md", "txt", "pdf", "docx", "csv", "json", "xlsx"],
+                             accept_multiple_files=True)
     submitted = st.form_submit_button("📥 Add to knowledge base", type="primary")
 
 if submitted:
@@ -64,7 +65,7 @@ with right:
                    "zones = one delivery area each · general = info, FAQ, price list · "
                    "uploads = files added by the staff")
 
-# ---------- Test the search (RAG step 5 alone, without the LLM) ----------
+# ---------- Test the search (RAG steps 5 and 6 alone, without the LLM) ----------
 with st.expander("🔎 Test the search", expanded=True):
     col1, col2 = st.columns(2, vertical_alignment="bottom")
     query = col1.text_input("Search the documents", placeholder="e.g. promotion ramadan, pizza under 6000")

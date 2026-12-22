@@ -1,12 +1,14 @@
 # Interface
 streamlit>=1.46
 pandas
-# RAG pipeline (rag/full_rag.py)
+# RAG pipeline (rag_full_all_steps/)
 sentence-transformers
 chromadb
 openai
 python-dotenv
 PyPDF2
+python-docx
+openpyxl
 # Multi-agent workflow (multi_agent/multi_agent.py)
 langgraph
 langchain

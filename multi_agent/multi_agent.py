@@ -22,8 +22,8 @@ import os
 import sys
 import json
 
-# The RAG pipeline is in ../rag/full_rag.py
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rag"))
+# The RAG pipeline (the course RAG, step by step) is in ../rag_full_all_steps/full_rag.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rag_full_all_steps"))
 import full_rag  # noqa: E402
 
 # ----------------- Restaurant database (read from the documents) ----------------------
@@ -47,23 +47,28 @@ DISCOUNT = 500         # ...the delivery costs 500 F CFA less
 
 
 # Step 1: ----------------- LLM Declaration ----------------------------
-def get_deepseek():
+def get_deepseek(think=False):
     """
     returns a model object to invoke DeepSeek (same key as the RAG, in the .env file)
+    The OpenRouter model can "think" before it answers. Thinking can use all the tokens,
+    so it is off for the simple agents, and on (with more tokens) for the agent that plans.
     """
     llm_model = ChatOpenAI(
         model=full_rag.DEEPSEEK_MODEL,
         api_key=full_rag.DEEPSEEK_API_KEY or "missing-key",
         base_url=full_rag.DEEPSEEK_BASE_URL,
         temperature=0,
-        max_tokens=1000,
-        timeout=30,
+        max_tokens=4000 if think else 1000,
+        timeout=60 if think else 30,
+        extra_body=None if think else full_rag.LLM_EXTRA_BODY,
     )
     return llm_model
 
 
-# Shared LLM
+# Shared LLM (classify, answer, read the order, confirm)
 llm = get_deepseek()
+# The "suggest cheaper" agent plans a new order with a tool and checks the total: it thinks first
+planner_llm = get_deepseek(think=True)
 
 
 # Step 2: -------------------- State Definition ---------------------
@@ -204,7 +209,7 @@ def suggest_cheaper(state: AgentState):
     a short list with the price of each dish, then the new total. Be short and friendly.
     """
     agent = create_agent(
-        model=llm,
+        model=planner_llm,
         tools=[get_dishes_under],
         system_prompt=prompt
     )

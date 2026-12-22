@@ -1,5 +1,5 @@
-# Page "Ask the Waiter" (customers): a chat with the RAG waiter (full_rag.py).
-# Each answer shows its sources and how it was found (RAG steps 5, 6 and 7).
+# Page "Ask the Waiter" (customers): a chat with the RAG waiter (rag_full_all_steps/full_rag.py).
+# Each answer shows its sources and how it was found (RAG steps 5 to 8).
 import time
 import streamlit as st
 import pandas as pd
@@ -17,7 +17,7 @@ SORRY = "😕 Sorry, I can't reach the AI right now. Please try again in a momen
 
 
 def get_waiter_reply(question):
-    """One full RAG turn (steps 5, 6, 7). Returns the message to show and keep."""
+    """One full RAG turn (steps 5 to 8). Returns the message to show and keep."""
     history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.rag_messages]
     settings = STORE["settings"]  # chosen by the staff on the AI Settings page
     start = time.time()
@@ -32,8 +32,9 @@ def get_waiter_reply(question):
         "seconds": round(time.time() - start, 1),
         "search_query": result["search_query"],
         "budget": full_rag.find_budget(result["search_query"]),
-        "chunks": [{"chunk": c["id"], "source": c["metadata"]["source"], "similarity": c["similarity"]}
-                   for c in result["chunks"]],
+        "chunks": [{"context": f"[Context {i}]", "chunk": c["id"], "source": c["metadata"]["source"],
+                    "similarity": c["similarity"]}
+                   for i, c in enumerate(result["chunks"], 1)],
         "prompt": result["messages"][0]["content"],
         "sources": result["sources"],
     }
@@ -49,16 +50,16 @@ def show_reply(reply):
             st.markdown(f"- `{source}`")
 
     with st.expander(f"🔍 How the waiter found this answer ({reply['seconds']} s)"):
-        st.markdown("**Step 5 · Semantic search in ChromaDB**")
+        st.markdown("**Steps 5 + 6 · The question becomes a vector, then semantic search in ChromaDB**")
         st.write(f"Searched for: *{reply['search_query']}*")
         if reply["budget"]:
             st.write(f"Budget found: only dishes up to {reply['budget']:,} F CFA (metadata filter)")
         st.dataframe(pd.DataFrame(reply["chunks"]), hide_index=True)
-        st.markdown("**Step 6 · Prompt sent to the LLM**")
-        st.write(f"Model `{full_rag.DEEPSEEK_MODEL}`: the waiter's rules + "
-                 f"{len(reply['chunks'])} chunks + the question.")
-        st.text(reply["prompt"][:3000])
-        st.markdown("**Step 7 · Grounded answer** with the sources above.")
+        st.markdown("**Step 7 · Prompt sent to the LLM**")
+        st.write(f"The waiter's rules + {len(reply['chunks'])} context sections + the question.")
+        st.text(reply["prompt"][:10000])
+        st.markdown(f"**Step 8 · Answer from `{full_rag.DEEPSEEK_MODEL}`**, "
+                    "citing the [Context n] sections in the table above.")
 
 
 # ---------- Page ----------
