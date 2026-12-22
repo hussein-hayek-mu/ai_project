@@ -30,6 +30,3 @@ with st.form("settings_form"):
 if st.session_state.settings_saved:
     st.success("Settings saved.")
     st.session_state.settings_saved = False
-
-st.subheader("Current settings")
-st.json(settings)

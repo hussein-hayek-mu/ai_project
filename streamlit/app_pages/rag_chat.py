@@ -96,8 +96,8 @@ if question:
     with st.chat_message("assistant"):
         with st.spinner("Searching the documents..."):
             reply = get_waiter_reply(question)
-        show_reply(reply)
 
     st.session_state.rag_messages.append({"role": "user", "content": question})
     st.session_state.rag_messages.append(reply)
     log_question("Ask the Waiter", question)
+    st.rerun()  # show the answer from the history, and hide the example buttons

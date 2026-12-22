@@ -88,7 +88,7 @@ with order_col:
                 del_col.button("🗑️", key=f"del_{item['name']}", on_click=remove_from_cart,
                                args=(item["name"],), width="stretch")
 
-            st.markdown("---")
+            st.divider()
             items_total = cart_total()
             fee = delivery_fee(st.session_state.zone, items_total)
             col1, col2 = st.columns(2)

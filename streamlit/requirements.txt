@@ -1,5 +1,5 @@
 # Interface
-streamlit>=1.46
+streamlit>=1.68
 pandas
 # RAG pipeline (rag/)
 sentence-transformers

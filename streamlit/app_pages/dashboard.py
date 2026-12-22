@@ -1,8 +1,8 @@
 # Page "Dashboard" (staff only): key numbers and charts about the orders,
-# the customers, the AI chats and the menu.
+# the customers and the AI chats.
 import streamlit as st
 import pandas as pd
-from menu_data import MENU, money
+from menu_data import money
 from backend import full_rag
 from store import STORE
 
@@ -25,7 +25,6 @@ revenue = sum([order["total"] for order in orders])
 customers = {order["phone"]: order["customer"] for order in orders}  # one entry per phone number
 ordered_items = [item for order in orders for item in order["items"]]
 agent_paths = [q["agents path"] for q in questions if q["agents path"]]
-menu_df = pd.DataFrame([dish.to_dict() for dish in MENU])
 
 # How many of each value, e.g. {"New": 3, "Delivered": 5}, ready for a bar chart
 most_ordered = pd.DataFrame(ordered_items, columns=["name", "qty"]).groupby("name")["qty"].sum()
@@ -70,14 +69,6 @@ with left:
     chart_card("💬 Messages per chat", messages_by_chat, "No messages yet.")
 with right:
     chart_card("🤖 Paths taken by the agents", paths_count, "Nobody used the order assistant yet.")
-
-# ---------- The menu ----------
-left, right = st.columns(2)
-with left:
-    chart_card("🍽️ Dishes per category", menu_df["Category"].value_counts(), "")
-with right:
-    chart_card("💲 Average price per category (F CFA)",
-               menu_df.groupby("Category")["Price (F CFA)"].mean().round(), "")
 
 # ---------- What customers ask ----------
 with st.expander(f"💬 Latest messages from customers ({len(questions)})"):

@@ -12,8 +12,6 @@ CATEGORY_NAMES = {
     "Rafraichissants & Desserts": "Drinks & Desserts",
     "Petit Déjeuner": "Breakfast",
 }
-CATEGORY_EMOJI = {"Burgers & Snacks": "🍔", "Salads, Pizza & Main Dishes": "🍕",
-                  "Drinks & Desserts": "🥤", "Breakfast": "🍳"}
 
 # One emoji per menu section, to give the cards some life
 SECTION_EMOJI = {
@@ -61,10 +59,6 @@ class Dish:
     def badges(self):
         """The tags as small coloured badges (Streamlit markdown): ':orange-badge[🧀 cheese]'"""
         return " ".join([f":orange-badge[{TAG_LABELS.get(tag, tag)}]" for tag in self.tags])
-
-    def to_dict(self):
-        return {"Dish": self.name, "Category": self.category, "Section": self.section,
-                "Price (F CFA)": self.price, "Description": self.description}
 
 
 def find_description(text):

@@ -2,7 +2,6 @@
 # Each answer shows what every agent did, and a checked order can be sent to the kitchen.
 import time
 import streamlit as st
-import pandas as pd
 import backend
 from backend import full_rag
 from store import add_order, log_question
@@ -122,9 +121,6 @@ def show_reply(reply, is_last):
             name, role = AGENTS[step["node"]]
             st.markdown(f"**{name}:** {role}")
             st.json(step["output"], expanded=False)
-        visited = [s["node"] for s in reply["steps"]]
-        st.dataframe(pd.DataFrame([{"agent": name, "job": role, "worked": "✅" if node in visited else ""}
-                                   for node, (name, role) in AGENTS.items()]), hide_index=True)
 
 
 def show_chat():
