@@ -4,10 +4,6 @@ import sys
 import contextlib
 from collections import Counter
 
-
-
-
-
 from rag_step_1_loading import load_documents_from_folder
 from rag_step_2_chunking import chunk_documents
 from rag_step_3_embeddings import embed_texts, get_embedder
