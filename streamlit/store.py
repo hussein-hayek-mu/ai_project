@@ -72,6 +72,7 @@ def log_question(chat, question, path=""):
     STORE["questions"].append({
         "time": datetime.now().strftime("%d/%m %H:%M"),
         "customer": customer["name"] if customer else "Guest",
+        "phone": customer["phone"] if customer else "",  # the phone number tells one customer from another
         "chat": chat,
         "question": question,
         "agents path": path,

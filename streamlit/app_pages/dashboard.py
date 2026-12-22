@@ -56,7 +56,10 @@ with st.container(border=True):
     if orders:
         table = pd.DataFrame([{"customer": o["customer"], "phone": o["phone"], "total": o["total"]}
                               for o in orders])
-        best = table.groupby(["customer", "phone"])["total"].agg(["count", "sum"]).reset_index()
+        # One row per phone number, with the name used in that phone's latest order
+        best = table.groupby("phone").agg(customer=("customer", "last"), count=("total", "count"),
+                                          sum=("total", "sum")).reset_index()
+        best = best[["customer", "phone", "count", "sum"]]
         best.columns = ["Customer", "Phone", "Orders", "Spent (F CFA)"]
         st.dataframe(best.sort_values("Spent (F CFA)", ascending=False), hide_index=True)
         st.caption(f"Total revenue: {money(revenue)}")
